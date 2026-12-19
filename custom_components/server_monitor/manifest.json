@@ -8,6 +8,6 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/nuditarian/ha-server-monitor/issues",
   "loggers": ["icmplib"],
-  "requirements": ["icmplib==3.0.4"],
+  "requirements": ["icmplib>=3.0.4"],
   "version": "0.1.0"
 }
