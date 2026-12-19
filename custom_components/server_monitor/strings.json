@@ -1,0 +1,201 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a server to monitor",
+        "description": "Choose how the server should be checked.",
+        "menu_options": {
+          "ping": "Ping (ICMP)",
+          "port": "TCP port (service)",
+          "website": "Website (HTTP/HTTPS)"
+        }
+      },
+      "ping": {
+        "title": "Ping check",
+        "data": {
+          "name": "Name",
+          "host": "Host",
+          "interval": "Check interval",
+          "timeout": "Timeout",
+          "warning_threshold": "Warning threshold",
+          "ping_count": "Pings per check"
+        },
+        "data_description": {
+          "name": "Optional. Defaults to the host.",
+          "host": "Hostname or IP address.",
+          "warning_threshold": "Number of failed checks in a row before the server is marked offline. Failures below this show as warning."
+        }
+      },
+      "port": {
+        "title": "TCP port check",
+        "data": {
+          "name": "Name",
+          "host": "Host",
+          "port": "Port",
+          "interval": "Check interval",
+          "timeout": "Timeout",
+          "warning_threshold": "Warning threshold"
+        },
+        "data_description": {
+          "name": "Optional. Defaults to host:port.",
+          "host": "Hostname or IP address.",
+          "warning_threshold": "Number of failed checks in a row before the server is marked offline. Failures below this show as warning."
+        }
+      },
+      "website": {
+        "title": "Website check",
+        "data": {
+          "name": "Name",
+          "url": "URL",
+          "interval": "Check interval",
+          "timeout": "Timeout",
+          "warning_threshold": "Warning threshold"
+        },
+        "data_description": {
+          "name": "Optional. Defaults to the URL's host name.",
+          "warning_threshold": "Number of failed checks in a row before the server is marked offline. Failures below this show as warning."
+        },
+        "sections": {
+          "request": {
+            "name": "Request",
+            "description": "How the request is made.",
+            "data": {
+              "method": "Method",
+              "post_data": "Request body",
+              "request_headers": "Request headers",
+              "username": "Username",
+              "password": "Password",
+              "follow_redirects": "Follow redirects",
+              "verify_ssl": "Verify SSL certificate"
+            },
+            "data_description": {
+              "post_data": "Sent as the body for POST, PUT, PATCH and DELETE.",
+              "request_headers": "One per line, as Name: value.",
+              "username": "For HTTP basic authentication.",
+              "follow_redirects": "When off, a redirect is judged by its own status code."
+            }
+          },
+          "validation": {
+            "name": "Response checks",
+            "description": "What counts as online.",
+            "data": {
+              "status_codes": "Allowed status codes",
+              "pattern": "Content pattern",
+              "pattern_online": "Pattern mode",
+              "response_header": "Required response header",
+              "ssl_expiry_days": "Certificate warning days"
+            },
+            "data_description": {
+              "status_codes": "Comma separated codes or ranges, such as 200-299, 301 or 2xx.",
+              "pattern": "Regular expression searched for in the response body (case insensitive).",
+              "response_header": "Name, or Name: regex for the value.",
+              "ssl_expiry_days": "The certificate expiring sensor turns on this many days before expiry."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Enter an http:// or https:// URL.",
+      "invalid_host": "Enter a hostname or IP address.",
+      "invalid_status_codes": "Allowed status codes must be codes or ranges between 100 and 599, such as 200-299, 301.",
+      "invalid_headers": "Each request header must be on its own line as Name: value.",
+      "invalid_pattern": "The content pattern or response header value is not a valid regular expression."
+    },
+    "abort": {
+      "already_configured": "This server and check are already being monitored."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Check settings",
+        "data": {
+          "interval": "Check interval",
+          "timeout": "Timeout",
+          "warning_threshold": "Warning threshold",
+          "ping_count": "Pings per check"
+        },
+        "data_description": {
+          "warning_threshold": "Number of failed checks in a row before the server is marked offline. Failures below this show as warning."
+        },
+        "sections": {
+          "request": {
+            "name": "Request",
+            "description": "How the request is made.",
+            "data": {
+              "method": "Method",
+              "post_data": "Request body",
+              "request_headers": "Request headers",
+              "username": "Username",
+              "password": "Password",
+              "follow_redirects": "Follow redirects",
+              "verify_ssl": "Verify SSL certificate"
+            },
+            "data_description": {
+              "post_data": "Sent as the body for POST, PUT, PATCH and DELETE.",
+              "request_headers": "One per line, as Name: value.",
+              "username": "For HTTP basic authentication.",
+              "follow_redirects": "When off, a redirect is judged by its own status code."
+            }
+          },
+          "validation": {
+            "name": "Response checks",
+            "description": "What counts as online.",
+            "data": {
+              "status_codes": "Allowed status codes",
+              "pattern": "Content pattern",
+              "pattern_online": "Pattern mode",
+              "response_header": "Required response header",
+              "ssl_expiry_days": "Certificate warning days"
+            },
+            "data_description": {
+              "status_codes": "Comma separated codes or ranges, such as 200-299, 301 or 2xx.",
+              "pattern": "Regular expression searched for in the response body (case insensitive).",
+              "response_header": "Name, or Name: regex for the value.",
+              "ssl_expiry_days": "The certificate expiring sensor turns on this many days before expiry."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_status_codes": "Allowed status codes must be codes or ranges between 100 and 599, such as 200-299, 301.",
+      "invalid_headers": "Each request header must be on its own line as Name: value.",
+      "invalid_pattern": "The content pattern or response header value is not a valid regular expression."
+    }
+  },
+  "selector": {
+    "pattern_online": {
+      "options": {
+        "match_online": "Online when the pattern is found",
+        "match_offline": "Offline when the pattern is found"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "ssl_expiring": { "name": "SSL certificate expiring" }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "online": "Online",
+          "warning": "Warning",
+          "offline": "Offline"
+        }
+      },
+      "response_time": { "name": "Response time" },
+      "http_status": { "name": "HTTP status code" },
+      "packet_loss": { "name": "Packet loss" },
+      "last_error": { "name": "Last error" },
+      "consecutive_failures": { "name": "Consecutive failures" },
+      "last_online": { "name": "Last online" },
+      "last_offline": { "name": "Last offline" },
+      "last_check": { "name": "Last check" },
+      "ssl_expiry": { "name": "SSL certificate expiry" },
+      "ssl_days_remaining": { "name": "SSL certificate days remaining" }
+    }
+  }
+}
