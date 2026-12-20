@@ -122,6 +122,10 @@ async def test_warning_threshold(
     await tick()
     assert hass.states.get("sensor.example_last_offline").state == went_offline
     assert hass.states.get("sensor.example_consecutive_failures").state == "3"
+    # Offline for one interval so far.
+    assert float(
+        hass.states.get("sensor.example_outage_duration").state
+    ) == pytest.approx(61 / 60)
 
     # Recovery.
     website_check.return_value = OK
@@ -129,6 +133,13 @@ async def test_warning_threshold(
     assert hass.states.get("sensor.example_status").state == "online"
     assert hass.states.get("binary_sensor.example").state == STATE_ON
     assert hass.states.get("sensor.example_consecutive_failures").state == "0"
+    # The outage lasted two intervals, and stays reported after recovery.
+    assert float(
+        hass.states.get("sensor.example_outage_duration").state
+    ) == pytest.approx(122 / 60)
+    # Checks: up, warning (counts as up), down, down, up.
+    for window in ("24_hours", "7_days", "30_days"):
+        assert float(hass.states.get(f"sensor.example_uptime_{window}").state) == 60.0
 
     # The certificate was only fetched once (it is cached for an hour).
     assert cert_expiry.await_count == 1
@@ -176,3 +187,43 @@ async def test_ping_and_port_entities(hass: HomeAssistant) -> None:
     assert hass.states.get("binary_sensor.nas_ssh").state == STATE_OFF
     assert hass.states.get("sensor.nas_ssh_status").state == "offline"
     assert hass.states.get("sensor.nas_ssh_packet_loss") is None
+
+
+async def test_state_restored(
+    hass: HomeAssistant, hass_storage, website_check, cert_expiry
+) -> None:
+    """Uptime history and outage data survive a restart."""
+    hour = int(dt_util.utcnow().timestamp()) // 3600
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Example",
+        data={"check_type": "website", "url": "https://example.com"},
+        options={},
+    )
+    hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
+        "version": 1,
+        "key": f"{DOMAIN}.{entry.entry_id}",
+        "data": {
+            "consecutive_failures": 0,
+            "status": "online",
+            "last_online": None,
+            "last_offline": "2026-01-01T00:00:00+00:00",
+            "last_outage_duration": 600,
+            "uptime_buckets": [
+                [hour - 1, 1, 4],  # within 24 hours
+                [hour - 100, 0, 5],  # within 7 days
+                [hour - 5000, 0, 9],  # too old, dropped
+            ],
+        },
+    }
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert float(hass.states.get("sensor.example_outage_duration").state) == 10
+    # 24 hours: (1 + 1 now) / (4 + 1) checks up.
+    assert float(hass.states.get("sensor.example_uptime_24_hours").state) == 40.0
+    # 7 and 30 days: 2 up of 10.
+    assert float(hass.states.get("sensor.example_uptime_7_days").state) == 20.0
+    assert float(hass.states.get("sensor.example_uptime_30_days").state) == 20.0
+    assert hass.states.get("sensor.example_last_offline").state.startswith("2026-01-01")

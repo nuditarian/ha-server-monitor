@@ -18,7 +18,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CHECK_PING, CHECK_WEBSITE, STATUSES
-from .coordinator import MonitorData, ServerMonitorConfigEntry, ServerMonitorCoordinator
+from .coordinator import (
+    UPTIME_WINDOWS,
+    MonitorData,
+    ServerMonitorConfigEntry,
+    ServerMonitorCoordinator,
+)
 from .entity import ServerMonitorEntity
 
 PARALLEL_UPDATES = 0
@@ -95,6 +100,26 @@ SENSORS: tuple[ServerMonitorSensorDescription, ...] = (
         translation_key="last_offline",
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda d: d.last_offline,
+    ),
+    ServerMonitorSensorDescription(
+        key="outage_duration",
+        translation_key="outage_duration",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+        value_fn=lambda d: d.outage_duration,
+    ),
+    *(
+        ServerMonitorSensorDescription(
+            key=f"uptime_{hours}h",
+            translation_key=f"uptime_{hours}h",
+            native_unit_of_measurement=PERCENTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=2,
+            value_fn=lambda d, hours=hours: d.uptime.get(hours),
+        )
+        for hours in UPTIME_WINDOWS
     ),
     ServerMonitorSensorDescription(
         key="last_check",

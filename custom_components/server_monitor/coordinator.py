@@ -61,6 +61,10 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Rolling uptime windows, in hours.
+UPTIME_WINDOWS = (24, 24 * 7, 24 * 30)
+_HOUR = 3600
+
 # The certificate rarely changes, so it is fetched at most this often.
 SSL_REFRESH_INTERVAL = timedelta(hours=1)
 
@@ -79,6 +83,10 @@ class MonitorData:
     last_offline: datetime | None = None
     ssl_expiry: datetime | None = None
     ssl_error: str | None = field(default=None)
+    # Seconds offline: the current outage while offline, else the last one.
+    outage_duration: float | None = None
+    # Percent of checks not offline, keyed by window length in hours.
+    uptime: dict[int, float | None] = field(default_factory=dict)
 
     @property
     def ssl_days_remaining(self) -> int | None:
@@ -128,6 +136,9 @@ class ServerMonitorCoordinator(DataUpdateCoordinator[MonitorData]):
         self._status: str | None = None
         self._last_online: datetime | None = None
         self._last_offline: datetime | None = None
+        self._last_outage_duration: float | None = None
+        # Hourly buckets: hour (epoch seconds // 3600) -> [up checks, total checks]
+        self._uptime_buckets: dict[int, list[int]] = {}
         self._ssl_expiry: datetime | None = None
         self._ssl_error: str | None = None
         self._ssl_checked: datetime | None = None
@@ -200,6 +211,11 @@ class ServerMonitorCoordinator(DataUpdateCoordinator[MonitorData]):
         self._status = stored.get("status")
         self._last_online = _parse_dt(stored.get("last_online"))
         self._last_offline = _parse_dt(stored.get("last_offline"))
+        self._last_outage_duration = stored.get("last_outage_duration")
+        self._uptime_buckets = {
+            int(hour): [int(up), int(total)]
+            for hour, up, total in stored.get("uptime_buckets", [])
+        }
 
     def _state_to_store(self) -> dict[str, Any]:
         return {
@@ -207,6 +223,11 @@ class ServerMonitorCoordinator(DataUpdateCoordinator[MonitorData]):
             "status": self._status,
             "last_online": _fmt_dt(self._last_online),
             "last_offline": _fmt_dt(self._last_offline),
+            "last_outage_duration": self._last_outage_duration,
+            "uptime_buckets": [
+                [hour, up, total]
+                for hour, (up, total) in sorted(self._uptime_buckets.items())
+            ],
         }
 
     async def async_remove_state(self) -> None:
@@ -275,6 +296,22 @@ class ServerMonitorCoordinator(DataUpdateCoordinator[MonitorData]):
             if status == STATUS_OFFLINE and self._status != STATUS_OFFLINE:
                 self._last_offline = now
 
+        if (
+            status == STATUS_ONLINE
+            and self._status == STATUS_OFFLINE
+            and self._last_offline is not None
+        ):
+            self._last_outage_duration = round(
+                (now - self._last_offline).total_seconds()
+            )
+        if status == STATUS_OFFLINE and self._last_offline is not None:
+            outage_duration: float | None = round(
+                (now - self._last_offline).total_seconds()
+            )
+        else:
+            outage_duration = self._last_outage_duration
+        self._record_uptime(now, status != STATUS_OFFLINE)
+
         if status != self._status:
             _LOGGER.info(
                 "%s is now %s%s",
@@ -294,7 +331,32 @@ class ServerMonitorCoordinator(DataUpdateCoordinator[MonitorData]):
             last_offline=self._last_offline,
             ssl_expiry=self._ssl_expiry,
             ssl_error=self._ssl_error,
+            outage_duration=outage_duration,
+            uptime={hours: self._uptime(now, hours) for hours in UPTIME_WINDOWS},
         )
+
+    # ------------------------------------------------------------------
+    # Uptime
+    # ------------------------------------------------------------------
+
+    def _record_uptime(self, now: datetime, up: bool) -> None:
+        hour = int(now.timestamp()) // _HOUR
+        bucket = self._uptime_buckets.setdefault(hour, [0, 0])
+        bucket[0] += int(up)
+        bucket[1] += 1
+        oldest = hour - max(UPTIME_WINDOWS) + 1
+        for old in [h for h in self._uptime_buckets if h < oldest]:
+            del self._uptime_buckets[old]
+
+    def _uptime(self, now: datetime, hours: int) -> float | None:
+        """Percent of checks in the last `hours` hours that were not offline."""
+        start = int(now.timestamp()) // _HOUR - hours + 1
+        up = total = 0
+        for hour, (b_up, b_total) in self._uptime_buckets.items():
+            if hour >= start:
+                up += b_up
+                total += b_total
+        return round(up / total * 100, 3) if total else None
 
 
 def _parse_dt(value: str | None) -> datetime | None:

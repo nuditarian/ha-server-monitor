@@ -175,7 +175,9 @@
   },
   "entity": {
     "binary_sensor": {
-      "ssl_expiring": { "name": "SSL certificate expiring" }
+      "ssl_expiring": {
+        "name": "SSL certificate expiring"
+      }
     },
     "sensor": {
       "status": {
@@ -186,16 +188,48 @@
           "offline": "Offline"
         }
       },
-      "response_time": { "name": "Response time" },
-      "http_status": { "name": "HTTP status code" },
-      "packet_loss": { "name": "Packet loss" },
-      "last_error": { "name": "Last error" },
-      "consecutive_failures": { "name": "Consecutive failures" },
-      "last_online": { "name": "Last online" },
-      "last_offline": { "name": "Last offline" },
-      "last_check": { "name": "Last check" },
-      "ssl_expiry": { "name": "SSL certificate expiry" },
-      "ssl_days_remaining": { "name": "SSL certificate days remaining" }
+      "response_time": {
+        "name": "Response time"
+      },
+      "http_status": {
+        "name": "HTTP status code"
+      },
+      "packet_loss": {
+        "name": "Packet loss"
+      },
+      "last_error": {
+        "name": "Last error"
+      },
+      "consecutive_failures": {
+        "name": "Consecutive failures"
+      },
+      "last_online": {
+        "name": "Last online"
+      },
+      "last_offline": {
+        "name": "Last offline"
+      },
+      "last_check": {
+        "name": "Last check"
+      },
+      "ssl_expiry": {
+        "name": "SSL certificate expiry"
+      },
+      "ssl_days_remaining": {
+        "name": "SSL certificate days remaining"
+      },
+      "outage_duration": {
+        "name": "Outage duration"
+      },
+      "uptime_24h": {
+        "name": "Uptime (24 hours)"
+      },
+      "uptime_168h": {
+        "name": "Uptime (7 days)"
+      },
+      "uptime_720h": {
+        "name": "Uptime (30 days)"
+      }
     }
   }
 }

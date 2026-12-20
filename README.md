@@ -60,12 +60,15 @@ Website checks also have:
 | Consecutive failures | Diagnostic sensor | all | |
 | Last online | Timestamp | all | Last successful check |
 | Last offline | Timestamp | all | When the server last went offline |
+| Outage duration | Duration | all | Length of the current outage while offline, otherwise of the last one |
+| Uptime (24 hours / 7 days / 30 days) | Sensor (%) | all | Share of checks that weren't offline (warnings count as up) over a rolling window |
 | Last check | Timestamp (disabled by default) | all | |
 | SSL certificate expiry | Timestamp | https websites | Read even when the certificate is invalid |
 | SSL certificate days remaining | Sensor (days) | https websites | |
 | SSL certificate expiring | Problem binary sensor | https websites | On within the warning days |
 
-Counters and last online/offline times survive restarts. The certificate is
+Counters, last online/offline times, outage duration and uptime history
+survive restarts. The certificate is
 re-read at most once an hour.
 
 ## Automation examples
@@ -107,12 +110,11 @@ triggers:
     for: "00:05:00"
 ```
 
-## Not included (yet)
+## Not included
 
 PHP Server Monitor's notification channels, users and status pages are left to
-Home Assistant itself (notify actions, users, dashboards). Uptime history comes
-from the recorder; an uptime percentage sensor could be added later with the
-`history_stats` helper or in this integration.
+Home Assistant itself (notify actions, users, dashboards). Long-term history
+and graphs come from the recorder.
 
 ## Development
 
